@@ -48,6 +48,16 @@ Use a desktop terminal with a default browser and `xdg-open`. On Debian or Ubunt
 
 Use PowerShell on Windows 10 or 11 with the standard MSVC Rust toolchain. After installation, open your Rustlings folder in File Explorer, type `powershell` in the address bar and press Enter. Run `rustlings-gui` in the new PowerShell window. Save with **Ctrl+S**. The desktop window uses [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). If you prefer your browser, run `rustlings-gui --web`.
 
+## Uninstall
+
+Close the GUI. On Mac, Linux or Windows, run this from any folder.
+
+```sh
+cargo uninstall rustlings-gui
+```
+
+This removes the Cargo-installed GUI. Rustlings, your exercise files and your saved progress stay in place. To continue in the terminal, run `rustlings` in the same course folder.
+
 ## How progress works
 
 The GUI reads the same exercises and `.rustlings-state.txt` as the [Rustlings CLI](https://rustlings.rust-lang.org/usage/). Saves rerun the active exercise. You choose when to advance. Opening another exercise does not mark the previous one complete.
@@ -69,7 +79,7 @@ Image below of the Mac version.
 - **Command not found** — reopen your terminal and check that Cargo’s bin directory is on PATH. Its usual location is `$HOME/.cargo/bin` on Mac and Linux or `%USERPROFILE%\.cargo\bin` on Windows.
 - **Course not found** — run the command in the same folder you use for Rustlings. Or pass the folder explicitly with `rustlings-gui --workspace "path to your course"`.
 - **Use a browser** — run `rustlings-gui --web`. On Mac this opens Chrome. The server listens on this computer only. Keep the invitation private and only open trusted courses. Rustlings compiles and runs local code.
-- **Update** — rerun the install command with `--force`. To remove the GUI, run `cargo uninstall rustlings-gui`. Your exercises stay in the course folder.
+- **Update** — rerun the install command with `--force`.
 
 ## Development
 
