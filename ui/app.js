@@ -227,6 +227,15 @@ $("help").onclick=async()=>{
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape")$("menu").hidden=true
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&["+", "=", "-"].includes(e.key)){
+    // Keep the shortcut out of the editor and PTY. Browsers handle their own zoom.
+    e.stopPropagation()
+    if(desktop){
+      e.preventDefault()
+      native(e.key==="-"?"zoom-out":"zoom-in")
+    }
+    return
+  }
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="s"){
     e.preventDefault();if(!$("dialog").open)save()
   }
@@ -243,6 +252,7 @@ $("update").onclick=()=>native("check")
 window.command=(cmd,arg)=>{
   const commands={
     save,undo:editor.undo,redo:editor.redo,close:requestClose,help:()=>$("help").click(),
+    zoomed:()=>{document.documentElement.style.setProperty("--zoom",arg);terminal.fit()},
     code:()=>$("vscode").click(),error:()=>toast(arg),current:()=>toast("No newer signed build was found."),
     available:()=>{$("update").textContent="Update to "+arg+"…";$("options").classList.add("available")},
     offer:()=>{

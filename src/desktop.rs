@@ -118,6 +118,7 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
     let builder = WindowBuilder::new()
         .with_title("Rustlings")
         .with_theme(Some(Theme::Dark))
+        .with_maximized(true)
         .with_min_inner_size(LogicalSize::new(790.0, 440.0));
     #[cfg(windows)]
     let mut builder = {
@@ -201,6 +202,7 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
             thread::sleep(Duration::from_secs(120));
         }
     });
+    let mut zoom = 100;
     let mut dirty = false;
     let mut offered = String::new();
     el.run(move |event, _, control| {
@@ -248,6 +250,14 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
             }
             "minimize" => window.set_minimized(true),
             "zoom" => window.set_maximized(!window.is_maximized()),
+            "zoom-in" | "zoom-out" => {
+                let next = (zoom + if cmd == "zoom-in" { 10 } else { -10 }).clamp(70, 200);
+                let factor = f64::from(next) / 100.0;
+                if view.zoom(factor).is_ok() {
+                    zoom = next;
+                    call("zoomed", &factor.to_string());
+                }
+            }
             s if s.starts_with("link:") => {
                 let url = &s[5..];
                 let is_official = matches!(
@@ -305,7 +315,10 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
             _ => (),
         }
         if quit {
-            if window.fullscreen().is_none()
+            // Remember only the size to restore when leaving maximised mode.
+            if !window.is_maximized()
+                && !window.is_minimized()
+                && window.fullscreen().is_none()
                 && let Ok(point) = window.outer_position()
             {
                 let p = point.to_logical::<f64>(window.scale_factor());

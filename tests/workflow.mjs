@@ -126,6 +126,35 @@ try{
   await change('fn main(){ println!("Recovered"); }')
   await save();await see("state","Passed")
   await page.waitForFunction(()=>document.querySelector(".xterm-rows").textContent.includes("Recovered"))
+
+  // Browser zoom must reach the browser even when the editor or terminal has focus.
+  const panes=["#editor .cm-content","#terminal textarea"]
+  for(const pane of panes){
+    const allowed=await page.locator(pane).evaluate(el=>["+", "-"].every(key=>
+      el.dispatchEvent(new KeyboardEvent("keydown",{key,ctrlKey:true,bubbles:true,cancelable:true}))))
+    assert.ok(allowed)
+  }
+  // Stand in for the native webview bridge and check the shortcuts against a real course.
+  const progress=path.join(workspace,".rustlings-state.txt")
+  const saved=fs.readFileSync(progress,"utf8")
+  await page.addInitScript(()=>{
+    window.nativeKey=localStorage.getItem("connection")
+    window.messages=[]
+    window.ipc={postMessage:cmd=>window.messages.push(cmd)}
+  })
+  await page.reload();await see("name","intro2.rs");await see("count","2 / 94")
+  await change("fn main() { /* draft */ }")
+  for(const pane of panes){
+    await page.locator(pane).focus()
+    for(const key of ["Meta+=","Meta+-","Control+Shift+=","Control+-","Control+0"])
+      await page.keyboard.press(key)
+  }
+  const commands=await page.evaluate(()=>window.messages.filter(cmd=>cmd.startsWith("zoom")))
+  assert.deepEqual(commands,Array(4).fill(["zoom-in","zoom-out"]).flat())
+  assert.match(await content.innerText(),/draft/)
+  assert.equal(fs.readFileSync(progress,"utf8"),saved)
+  assert.match(fs.readFileSync(file,"utf8"),/Recovered/)
+  console.log("Zoom preserved progress, saved code and unsaved edits in both panes")
   assert.deepStrictEqual(issues,[])
   console.log("PASS")
 }catch(e){

@@ -6,8 +6,9 @@ import "@xterm/xterm/css/xterm.css"
 export function makeTerminal(parent,send,resize,goto,solution) {
   const vars=getComputedStyle(document.documentElement)
   const css=name=>vars.getPropertyValue("--"+name).trim()
-  const fontSize=()=>innerWidth<760?12:Math.min(16,Math.max(13,Math.round(innerWidth/98)))
-  const term=new Terminal({fontFamily:css("mono"),fontSize:fontSize(),lineHeight:1.27,
+  // Refit the cell grid on resize without shrinking the font as the page zooms in.
+  const fontSize=innerWidth<760?12:Math.min(16,Math.max(13,Math.round(innerWidth/98)))
+  const term=new Terminal({fontFamily:css("mono"),fontSize,lineHeight:1.27,
     cursorStyle:"block",cursorInactiveStyle:"outline",cursorBlink:false,scrollback:6000,
     allowProposedApi:true,allowTransparency:false,ignoreBracketedPasteMode:true,
     theme:{background:css("bg"),foreground:css("code-text"),cursor:css("buy"),selectionBackground:css("sel"),
@@ -27,7 +28,6 @@ export function makeTerminal(parent,send,resize,goto,solution) {
   term.open(parent)
   let timer,path="",text="",decoder=new TextDecoder()
   const fitPane=()=>{
-    if(term.options.fontSize!==fontSize())term.options.fontSize=fontSize()
     fit.fit()
     term.refresh(0,term.rows-1)
     clearTimeout(timer)

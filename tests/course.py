@@ -21,6 +21,7 @@ def check_windows_gui(child):
     ui.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     ui.FindWindowW.restype = wintypes.HWND
     ui.IsWindowVisible.argtypes = [wintypes.HWND]
+    ui.IsZoomed.argtypes = [wintypes.HWND]
     ui.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
     pid = wintypes.DWORD()
     for _ in range(300):
@@ -29,7 +30,8 @@ def check_windows_gui(child):
         if window and ui.IsWindowVisible(window):
             ui.GetWindowThreadProcessId(window, ctypes.byref(pid))
             if pid.value == child.pid:
-                print("Windows displayed intro1.rs in the native window.")
+                assert ui.IsZoomed(window), "The native window did not open maximised"
+                print("Windows displayed intro1.rs in a maximised window.")
                 return
         if child.poll() is not None:
             break
