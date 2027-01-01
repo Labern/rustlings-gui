@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rustlings</title>
+<link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<div id="course" aria-label="Course progress">
+  <button id="topic" aria-haspopup="dialog" title="Browse exercises">
+    <strong id="chapter">Rustlings</strong><span id="part"></span>
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+  </button>
+  <button id="progress" aria-haspopup="dialog">
+    <span id="count"></span><span id="track" aria-hidden="true"></span><span id="percent"></span>
+  </button>
+  <nav id="resources" aria-label="Rust resources">
+    <a id="reference" href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener noreferrer">Read</a>
+    <a href="https://rustlings.rust-lang.org/" target="_blank" rel="noopener noreferrer">Rustlings</a>
+    <a href="https://rust-lang.org/" target="_blank" rel="noopener noreferrer">Rust</a>
+  </nav>
+</div>
+<div id="peek" role="tooltip" hidden></div>
+<main>
+  <section id="left" aria-label="Rustlings terminal">
+    <div id="terminal"></div>
+    <footer>
+      <span class="status" id="state" role="status">Connecting</span>
+      <button id="exercises" title="Choose an exercise in Rustlings (L)">Exercises</button>
+      <button id="hint" title="Show the Rustlings hint (H)">Hint</button>
+      <button id="run" title="Run the saved exercise again (R)">Run</button>
+      <button id="next" class="pass" hidden>Next →</button>
+    </footer>
+  </section>
+  <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize terminal and editor" tabindex="0"></div>
+  <section id="right" aria-label="Rust editor">
+    <div id="editor"></div>
+    <footer>
+      <button id="options" title="Exercise options" aria-haspopup="menu">
+        <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m5 5-4 4 4 4m8-8 4 4-4 4M11 2 7 16"/></svg>
+        <span id="name">Rustlings</span><span class="chevron">⌃</span>
+      </button>
+      <span id="position"></span>
+      <button id="save" title="Save and check the exercise">Save <kbd id="shortcut">⌘S</kbd></button>
+    </footer>
+    <div id="menu" role="menu" hidden>
+      <div id="path"></div>
+      <button id="vscode" role="menuitem">Open in VS Code</button>
+      <button id="find" role="menuitem">Find in file</button>
+      <button id="help" role="menuitem">Manual</button>
+      <button id="update" role="menuitem" hidden>Check for Updates…</button>
+    </div>
+  </section>
+</main>
+<div id="message" hidden role="alert"><span></span><button aria-label="Dismiss">×</button></div>
+<dialog id="dialog" aria-labelledby="dialog-title"><h1 id="dialog-title"></h1><div id="body"></div><div id="actions"></div></dialog>
+</body>
+</html>
