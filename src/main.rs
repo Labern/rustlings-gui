@@ -104,7 +104,8 @@ fn run() -> Result<()> {
         path
     } else {
         #[cfg(target_os = "macos")]
-        if bundled() {
+        // A test launch must never fall back to the learner's last course.
+        if bundled() && private_file.is_none() {
             let last = std::fs::read_to_string(storage.join("course"))
                 .ok()
                 .map(PathBuf::from);

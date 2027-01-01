@@ -69,6 +69,26 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
     haystack.windows(needle.len()).any(|v| v == needle)
 }
 
+// ConPTY can wrap the last word, move the cursor and redraw a letter before
+// the question mark. Only accept a new prompt, never a previous result on resize.
+fn conpty_prompt(bytes: &[u8], added: usize) -> bool {
+    let start = bytes.len().saturating_sub(added);
+    bytes[start..].iter().enumerate().any(|(i, &c)| {
+        if c != b'?' {
+            return false;
+        }
+        let end = start + i;
+        let tail = &bytes[end.saturating_sub(128)..end];
+        if tail.ends_with(b":quit ") {
+            return true;
+        }
+        let footer = tail.rsplit(|&b| b == b'?').next().unwrap_or_default();
+        !footer.ends_with(b"\x1b[")
+            && contains(footer, b":reset")
+            && (contains(footer, b":quit") || contains(footer, b":check all"))
+    })
+}
+
 impl State {
     fn write(&mut self, input: &[u8]) -> Result<()> {
         let w = &mut self
@@ -122,16 +142,8 @@ impl State {
             self.bytes.drain(..skip);
             self.offset += skip as u64;
         }
-        // ConPTY may strip the trailing space or finish with cursor commands.
-        let prompt = b":quit ?";
         if self.bytes.ends_with(b":quit ? ")
-            || (cfg!(windows)
-                && self.bytes[self
-                    .bytes
-                    .len()
-                    .saturating_sub(data.len() + prompt.len() - 1)..]
-                    .windows(prompt.len())
-                    .any(|p| p == prompt))
+            || (cfg!(windows) && conpty_prompt(&self.bytes, data.len()))
         {
             self.mode = Mode::Ready;
             self.passed = {
@@ -456,5 +468,25 @@ impl Session {
             let _ = pty.writer.write_all(&[3]);
             let _ = pty.killer.kill();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::conpty_prompt;
+
+    #[test]
+    fn windows_prompt_survives_wrapping_and_partial_reads() {
+        // A 56-column WebView2 terminal redraws the last "t" in "quit".
+        let wrapped = b"\x1b[1mc\x1b[22m:check all / \x1b[1mx\x1b[22m:reset / \x1b[1mq\x1b[22m:quit\r\n\x1b[26;56Ht ?\x1b[1C";
+        for split in 0..=wrapped.len() {
+            let before = conpty_prompt(&wrapped[..split], split);
+            let after = conpty_prompt(wrapped, wrapped.len() - split);
+            assert_ne!(before, after, "prompt must trigger once at split {split}");
+        }
+        assert!(conpty_prompt(b":quit ?\x1b[1C", 6));
+        assert!(conpty_prompt(b":check all / x:reset / q:qu\r\nit ?", 3));
+        assert!(!conpty_prompt(b":quit ? Reset (y/n)?", 12));
+        assert!(!conpty_prompt(b":reset / q:quit\x1b[?25h", 5));
     }
 }
