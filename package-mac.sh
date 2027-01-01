@@ -5,7 +5,8 @@ npm run build
 cargo build --locked --release
 version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
 dest="target/release/Rustlings GUI.app"
-stage="$(mktemp -d target/release/package.XXXXXX)"
+# iCloud Drive can add Finder metadata during signing in a synced project folder.
+stage="$(mktemp -d "${TMPDIR:-/tmp}/rustlings-gui.XXXXXX")"
 cleanup() {
   if [[ ! -e "$dest" && -d "$stage/previous.app" ]]; then
     mv "$stage/previous.app" "$dest" || return 1
