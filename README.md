@@ -1,3 +1,5 @@
+<img src="icons/rustlings-gui.svg" alt="Rustlings GUI" width="128" height="128">
+
 [Disclosure: AI Generated tool]
 
 ## Rustlings GUI Tool

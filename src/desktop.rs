@@ -10,11 +10,27 @@ use std::{fs, path::PathBuf, sync::Arc, thread, time::Duration};
 use tao::platform::macos::WindowBuilderExtMacOS;
 use tao::{
     dpi::{LogicalPosition, LogicalSize},
-    event::{Event, WindowEvent},
+    event::{Event, StartCause, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
     window::{Theme, WindowBuilder},
 };
 use wry::WebViewBuilder;
+
+#[cfg(target_os = "macos")]
+fn dock_icon() {
+    use objc2::{AnyThread, MainThreadMarker};
+    use objc2_app_kit::{NSApplication, NSImage};
+    use objc2_foundation::NSData;
+
+    // Cargo installs a standalone executable without an app bundle or Info.plist.
+    let app = NSApplication::sharedApplication(MainThreadMarker::new().unwrap());
+    let data = NSData::with_bytes(include_bytes!("../icons/rustlings-gui.icns"));
+    if let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) {
+        // The setter requires a non-null image on the application thread.
+        unsafe { app.setApplicationIconImage(Some(&image)) }
+    }
+}
+
 #[cfg(target_os = "macos")]
 fn item(id: &str, title: &str, shortcut: Option<Code>) -> MenuItem {
     MenuItem::with_id(
@@ -104,7 +120,14 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
         .with_theme(Some(Theme::Dark))
         .with_min_inner_size(LogicalSize::new(790.0, 440.0));
     #[cfg(windows)]
-    let mut builder = builder.with_decorations(false);
+    let mut builder = {
+        use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+        use tao::window::Icon;
+        builder
+            .with_decorations(false)
+            .with_window_icon(Icon::from_resource(1, Some((16, 16).into())).ok())
+            .with_taskbar_icon(Icon::from_resource(1, Some((64, 64).into())).ok())
+    };
     #[cfg(target_os = "macos")]
     let mut builder = builder
         .with_automatic_window_tabbing(false)
@@ -120,9 +143,9 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
         })
         .unwrap_or((1440., 900.));
     let (w, h) = ((width - 80.).min(1500.), (height - 140.).min(940.));
-    if let Some([x, y, w, h]) =
-        saved.filter(|[x, y, w, h]| *x >= 0. && *y >= 0. && x + w <= width + 1. && y + h <= height)
-    {
+    if let Some([x, y, w, h]) = saved.filter(|[x, y, w, h]| {
+        *w >= 790. && *h >= 440. && *x >= 0. && *y >= 0. && x + w <= width + 1. && y + h <= height
+    }) {
         builder = builder
             .with_position(LogicalPosition::new(x, y))
             .with_inner_size(LogicalSize::new(w, h));
@@ -192,6 +215,21 @@ pub fn open(session: Arc<Session>, link: Arc<Connection>, storage: PathBuf) -> R
             ));
         };
         let cmd = match event {
+            Event::NewEvents(StartCause::Init) => {
+                #[cfg(target_os = "macos")]
+                if !crate::bundled() {
+                    dock_icon();
+                }
+                window.set_focus();
+                return;
+            }
+            #[cfg(target_os = "macos")]
+            Event::Reopen { .. } => {
+                window.set_minimized(false);
+                window.set_visible(true);
+                window.set_focus();
+                return;
+            }
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..

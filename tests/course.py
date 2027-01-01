@@ -13,10 +13,34 @@ BINARY = os.environ.get("GUI_BINARY") or str(Path("target/release", EXE).resolve
 os.environ["TERM"] = "xterm-256color"
 
 
+def check_windows_gui(child):
+    import ctypes
+    from ctypes import wintypes
+
+    ui = ctypes.windll.user32
+    ui.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    ui.FindWindowW.restype = wintypes.HWND
+    ui.IsWindowVisible.argtypes = [wintypes.HWND]
+    ui.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    pid = wintypes.DWORD()
+    for _ in range(300):
+        # The editor sets this title only after WebView2 has loaded the exercise.
+        window = ui.FindWindowW(None, "intro1.rs — Rustlings")
+        if window and ui.IsWindowVisible(window):
+            ui.GetWindowThreadProcessId(window, ctypes.byref(pid))
+            if pid.value == child.pid:
+                print("Windows displayed intro1.rs in the native window.")
+                return
+        if child.poll() is not None:
+            break
+        time.sleep(0.1)
+    raise AssertionError("Windows did not display the first exercise")
+
+
 def run(course):
     invite = course.parent / "connection"
     child = subprocess.Popen(
-        [BINARY, "--web", "--test-connection", str(invite)], cwd=course
+        [BINARY, "--test-connection", str(invite)], cwd=course
     )
     try:
         for _ in range(200):
@@ -24,6 +48,11 @@ def run(course):
                 break
             time.sleep(0.1)
         host, pin = invite.read_text().split("/#connect=")
+        icon = Path(__file__).resolve().parents[1] / "icons/rustlings-gui.ico"
+        with urllib.request.urlopen(host + "/favicon.ico", timeout=10) as response:
+            assert response.read() == icon.read_bytes()
+        if os.name == "nt":
+            check_windows_gui(child)
 
         def post(route, key, data):
             req = urllib.request.Request(

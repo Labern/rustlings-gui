@@ -92,11 +92,23 @@ fn pairing_key(storage: Option<&Path>) -> Result<String> {
     Ok(key)
 }
 
-pub fn start(session: Arc<Session>, port: u16, storage: Option<&Path>) -> Result<Arc<Connection>> {
-    let host = format!("127.0.0.1:{port}");
-    let server = Arc::new(
-        Server::http(&host).map_err(|e| anyhow::anyhow!("{host} is already in use. {e}"))?,
-    );
+pub fn start(
+    session: Arc<Session>,
+    port: u16,
+    allow_fallback: bool,
+    storage: Option<&Path>,
+) -> Result<Arc<Connection>> {
+    use std::net::TcpListener;
+    // Another copy of the Mac app may still own the usual port. Respect explicit --port.
+    let listener = match TcpListener::bind(("127.0.0.1", port)) {
+        Err(e) if allow_fallback && e.kind() == std::io::ErrorKind::AddrInUse => {
+            TcpListener::bind(("127.0.0.1", 0))?
+        }
+        result => result.with_context(|| format!("Could not listen on 127.0.0.1:{port}"))?,
+    };
+    let storage = storage.filter(|_| listener.local_addr().is_ok_and(|a| a.port() == port));
+    let server =
+        Arc::new(Server::from_listener(listener, None).map_err(|e| anyhow::anyhow!("{e}"))?);
     let link = Arc::new(Connection {
         url: format!("http://{}", server.server_addr()),
         key: pairing_key(storage)?,
@@ -295,7 +307,7 @@ fn serve(mut req: Request, conn: &Connection, app: &Arc<Session>) {
             "/app.css" => ("text/css; charset=utf-8", include_bytes!("../dist/app.css")),
             "/font.woff2" => ("font/woff2", include_bytes!("../ui/dm-sans.woff2")),
             "/manual" => ("text/plain; charset=utf-8", include_bytes!("../MANUAL.md")),
-            "/favicon.ico" => return respond(req, 204, "image/x-icon", vec![]),
+            "/favicon.ico" => ("image/x-icon", include_bytes!("../icons/rustlings-gui.ico")),
             _ => return respond(req, 404, "text/plain", "Not found"),
         };
         return respond(req, 200, mime, data);

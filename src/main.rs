@@ -59,7 +59,7 @@ fn from_directory(dir: &Path) -> Result<PathBuf> {
 
 fn run() -> Result<()> {
     let mut workspace = None;
-    let mut port = if bundled() { 39176 } else { 0 };
+    let mut port = None;
     let mut web = !cfg!(any(target_os = "macos", windows));
     let mut chrome = false;
     let mut private_file = None;
@@ -73,11 +73,12 @@ fn run() -> Result<()> {
                 workspace = Some(PathBuf::from(args.next().context("Missing workspace")?))
             }
             Some("--port") => {
-                port = args
-                    .next()
-                    .context("Missing port")?
-                    .to_string_lossy()
-                    .parse()?
+                port = Some(
+                    args.next()
+                        .context("Missing port")?
+                        .to_string_lossy()
+                        .parse()?,
+                );
             }
             Some("--test-connection") => {
                 private_file = Some(PathBuf::from(args.next().context("Missing test file")?))
@@ -155,6 +156,13 @@ fn run() -> Result<()> {
     unsafe {
         env::set_var("PATH", env::join_paths(&paths)?);
     }
+    #[cfg(windows)]
+    if !web && wry::webview_version().is_err() {
+        eprintln!("WebView2 is unavailable. Opening Rustlings GUI in your browser.");
+        web = true;
+    }
+    let default_port = bundled() && port.is_none();
+    let port = port.unwrap_or(if bundled() { 39176 } else { 0 });
     let persistent = bundled()
         && private_file.is_none()
         && port == 39176
@@ -168,7 +176,12 @@ fn run() -> Result<()> {
         );
     }
     let app = session::Session::open(course, exe)?;
-    let link = server::start(app.clone(), port, persistent.then_some(storage.as_path()))?;
+    let link = server::start(
+        app.clone(),
+        port,
+        default_port,
+        persistent.then_some(storage.as_path()),
+    )?;
     if let Some(path) = private_file {
         write_test_connection(&path, &link)?;
     } else if web || chrome {

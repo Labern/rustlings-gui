@@ -4,10 +4,20 @@ cd "$(dirname "$0")"
 npm run build
 cargo build --locked --release
 version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
-app="target/release/Rustlings GUI.app"
+dest="target/release/Rustlings GUI.app"
+stage="$(mktemp -d target/release/package.XXXXXX)"
+cleanup() {
+  if [[ ! -e "$dest" && -d "$stage/previous.app" ]]; then
+    mv "$stage/previous.app" "$dest" || return 1
+  fi
+  rm -rf "$stage"
+}
+trap cleanup EXIT
+app="$stage/Rustlings GUI.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/rustlings-gui "$app/Contents/MacOS/rustlings-gui"
 cp ui/LICENSE-dm-sans.txt LICENSE MANUAL.md "$app/Contents/Resources/"
+cp icons/rustlings-gui.icns "$app/Contents/Resources/"
 cp dist/*.LEGAL.txt "$app/Contents/Resources/"
 node scripts/notices.mjs > "$app/Contents/Resources/Third-party notices.txt"
 cat > "$app/Contents/Info.plist" <<PLIST
@@ -16,6 +26,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>uk.co.paradoxica.rustlings-gui</string>
 <key>CFBundleExecutable</key><string>rustlings-gui</string>
+<key>CFBundleIconFile</key><string>rustlings-gui.icns</string>
 <key>CFBundleName</key><string>Rustlings GUI</string>
 <key>CFBundleDisplayName</key><string>Rustlings GUI</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
@@ -37,4 +48,7 @@ else
   codesign --force --sign - "$app"
 fi
 codesign --verify --deep --strict "$app"
-du -sh "$app"
+# Never overwrite mapped executable pages in a running, signed app.
+if [[ -d "$dest" ]]; then mv "$dest" "$stage/previous.app"; fi
+mv "$app" "$dest"
+du -sh "$dest"
