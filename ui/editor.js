@@ -1,5 +1,5 @@
 import {EditorState, StateEffect, StateField} from "@codemirror/state"
-import {EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection,
+import {EditorView, keymap, lineNumbers, highlightActiveLineGutter,
   highlightActiveLine, highlightSpecialChars, Decoration, ViewPlugin} from "@codemirror/view"
 import {syntaxHighlighting, HighlightStyle, indentUnit, indentOnInput, bracketMatching, syntaxTree} from "@codemirror/language"
 import {defaultKeymap, history, historyKeymap, indentWithTab, undo, redo} from "@codemirror/commands"
@@ -57,10 +57,11 @@ export function makeEditor(parent,update) {
     rust(),syntaxHighlighting(colours),brackets,diagnostics,lineNumbers(),history(),
     EditorState.tabSize.of(4),indentUnit.of("    "),highlightSpecialChars(),indentOnInput(),
     highlightActiveLine(),highlightActiveLineGutter(),bracketMatching(),closeBrackets(),
-    drawSelection(),EditorView.lineWrapping,
+    // The native selection paints above the active line and inline highlights.
+    EditorView.lineWrapping,
     EditorView.contentAttributes.of({"aria-label":"Rust source",spellcheck:"false",autocapitalize:"off",autocorrect:"off"}),
     keymap.of([...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
-    EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)update()})
+    EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)update(u.docChanged)})
   ]
   const view=new EditorView({parent,state:EditorState.create({extensions:[EditorState.readOnly.of(true)]})})
   return {
