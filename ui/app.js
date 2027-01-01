@@ -344,6 +344,6 @@ async function connect(){
 }
 function locked(){
   connected=false;render()
-  popup("Connect to Rustlings","Run rustlings-gui again in the same course folder. In the Mac app, choose File → Open in Google Chrome.",[["Retry",()=>location.reload(),"primary"]])
+  popup("Connect to Rustlings","Run rustlings-gui again in the same course folder. In the Mac app, choose File → Open in Browser.",[["Retry",()=>location.reload(),"primary"]])
 }
 connect().catch(e=>toast(e.message))

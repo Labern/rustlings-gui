@@ -63,7 +63,7 @@ fn menus() -> Result<(Menu, MenuItem)> {
         &[
             &item("save", "Save and Check", Some(Code::KeyS)),
             &item("code", "Open in VS Code", None),
-            &item("browser", "Open in Google Chrome", None),
+            &item("browser", "Open in Browser", None),
             &Standard::separator(),
             &item("close", "Close Window", Some(Code::KeyW)),
         ],

@@ -58,10 +58,6 @@ pub fn external(url: &str) -> Result<()> {
 pub fn external(url: &str) -> Result<()> {
     #[cfg(target_os = "macos")]
     let mut cmd = Command::new("/usr/bin/open");
-    #[cfg(target_os = "macos")]
-    if !url.starts_with("mailto:") {
-        cmd.args(["-a", "Google Chrome"]);
-    }
     #[cfg(not(target_os = "macos"))]
     let mut cmd = Command::new("xdg-open");
     ensure!(
