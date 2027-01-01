@@ -36,8 +36,7 @@ body.dragging section{pointer-events:none}
 #editor .cm-activeLine,#editor .cm-activeLineGutter{background:var(--code-active)}
 #editor .cm-activeLineGutter{color:var(--ink)}
 #editor .cm-matchingBracket{outline:1px solid var(--faint);background:var(--match)}
-#editor .cm-selectionBackground,#editor .cm-content ::selection,#editor .cm-content::selection{background:var(--sel)}
-#editor .cm-cursor{border-left:2px solid var(--low)}
+:is(#editor,#solution) .cm-content::selection,:is(#editor,#solution) .cm-content ::selection{background:#2b639b;color:var(--ink)}
 #editor .cm-panels{background:var(--surface);color:var(--low);border-color:var(--line2);font:14px var(--font)}
 #editor .cm-search{padding:10px}
 #editor .cm-search :is(input,button){font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line2);border-radius:5px;padding:4px 7px}

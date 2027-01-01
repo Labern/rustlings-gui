@@ -42,7 +42,7 @@ const course=makeCourse({desktop,native,api,toast,popup,
   canJump:()=>connected&&mode==="ready"&&!dirty&&writing===null&&!conflict,
   unsaved:()=>dirty||writing!==null||!!conflict
 })
-const editor=makeEditor($("editor"),()=>updateEditor())
+const editor=makeEditor($("editor"),updateEditor)
 const terminal=makeTerminal($("terminal"),key=>sendKey(key),
   (cols,rows)=>{if(connected)api("resize",{cols,rows}).catch(()=>{})},
   (row,col)=>editor.go(row,col),
@@ -88,12 +88,13 @@ function render(){
   else if(ready)setState("Check output","ready",true)
   else setState(({list:"Exercises",reset:"Reset?",welcome:"Rustlings",stopped:"Stopped",checking:"Checking…"})[mode]||"Starting…",mode)
 }
-function updateEditor(){
+function updateEditor(docChanged=true){
   if(!file)return
+  $("position").textContent=editor.position
+  if(!docChanged)return
   const wasDirty=dirty
   dirty=editor.text!==normalize(base)
   if(dirty)savedUntil=0
-  $("position").textContent=editor.position
   document.title=(dirty?"• ":"")+file.path.split("/").pop()+" — Rustlings"
   if(dirty!==wasDirty)native(dirty?"dirty":"clean")
   if(dirty)editorDraft("save")
@@ -320,6 +321,7 @@ async function connect(){
       if(!connected){connected=true;toast("");terminal.fit()}
       if(s.file)loadFile(s.file)
       if(s.notice!==notice){toast(s.notice);notice=s.notice}
+      const entered=mode!==s.mode
       mode=s.mode;passed=s.passed;if(mode!=="list")searching=false
       if(s.clear||s.output||s.file){
         terminal.output(s,file,(issues,plain)=>{
@@ -329,7 +331,7 @@ async function connect(){
           $("hint").onclick=()=>sendKey($("hint").textContent==="Hint"?"h":"r")
         })
       }
-      if(mode==="list"||mode==="reset"||mode==="welcome")terminal.focus()
+      if(entered&&(mode==="list"||mode==="reset"||mode==="welcome"))terminal.focus()
       render()
       ;({cursor,revision,file_revision}=s)
     }catch(e){
